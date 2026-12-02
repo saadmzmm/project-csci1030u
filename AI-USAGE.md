@@ -76,7 +76,12 @@ This section will be updated as Milestone 3 development progresses.
 | Student | AI tool(s) used | Used it for | Generated code? Where, and how was it verified? |
 |---|---|---|---|
 | Saad Moazzam | — | — | — |
-| Irfan Nasery | — | — | — |
+| Irfan Nasery | ChatGPT | My client connects to the server and runs a command loop. If the server rejects the player or disconnects, execution might skip my cleanup code. How can I make sure the connection always closes? | Yes. Generated and refactored client code, including [connection and cleanup using `try`, `except`, and `finally` (lines 103–137)](https://github.com/saadmzmm/project-csci1030u/blob/main/gridworld/networking/client.py#L103-L137). Verified through automated connection, command, and disconnect tests. |
+| Irfan Nasery | ChatGPT | I am writing a TCP client that receives JSON. Sometimes `recv()` gives me only part of the JSON, and sometimes multiple messages arrive together. How can I reliably read one complete message? | Yes. Generated and refactored [`receive_message()` (lines 56–105)](https://github.com/saadmzmm/project-csci1030u/blob/main/gridworld/networking/network.py#L56-L105). Verified through automated tests for fragmented messages, multiple messages arriving together, malformed JSON, oversized messages, and disconnections. |
+| Irfan Nasery | ChatGPT | My client waits for keyboard input, so other players' updates do not appear while I am typing. How can I receive server messages in the background and safely stop the receiving thread when I quit or lose the connection? | Yes. Generated the [background receiver setup and message loop in `network.py` (lines 116–157)](https://github.com/saadmzmm/project-csci1030u/blob/main/gridworld/networking/network.py#L116-L157), integrated into [the client startup (lines 119–120)](https://github.com/saadmzmm/project-csci1030u/blob/main/gridworld/networking/client.py#L119-L120). Verified as part of a 19-test suite covering updates while input waits, idle receiver shutdown, malformed updates, partial messages across timeouts, and disconnections. |
+
+
+
 
 ---
 
