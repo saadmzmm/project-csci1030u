@@ -9,12 +9,16 @@ python -m gridworld.networking.client --host 127.0.0.1 --port 5000 --name Irfan
 The client needs a server implementing the contract below. A production server is
 not included yet. Without one, the client prints a connection error and exits.
 
-The implementation is split into three files. Each uses separate checks, clear
+The client implementation is split into three files. Each uses separate checks, clear
 steps, and extra spacing for readability instead of an 80-line limit:
 
 - `gridworld/networking/client.py`: arguments, commands, and displaying received updates.
 - `gridworld/networking/network.py`: TCP connection, JSON framing, receiver thread, and cleanup.
 - `gridworld/networking/display.py`: board validation, player markers, scores, and messages.
+
+The separate map-job service is in `gridworld/networking/map_jobs.py`.
+See [MAP_JOBS.md](MAP_JOBS.md) for its queue and worker API. World network
+commands are not connected to this service yet.
 
 ## Commands
 
