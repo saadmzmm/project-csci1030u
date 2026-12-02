@@ -1,1 +1,1 @@
-# Network client components for Gridworld Arena
+# Networking components for Gridworld Arena
