@@ -92,9 +92,7 @@ These are the cases tested; they are not a claim of exhaustive test coverage.
 
 ## Milestone 3 — Final Product (Units 04–05)
 
-*Not yet implemented or assessed. Add individually authored commit references as work is completed.*
-
 | Student | Data structure | Algorithm strategy | Sockets | Concurrency |
 |---|---|---|---|---|
-| Saad Moazzam | — | — | — | — |
-| Irfan Nasery | — | — | — | — |
+| Saad Moazzam | | | | |
+| Irfan Nasery | | | [dc826ab](https://github.com/saadmzmm/project-csci1030u/commit/dc826ab70904f307dc4c17a2bee8cbc7f3d8601b) | [dc826ab](https://github.com/saadmzmm/project-csci1030u/commit/dc826ab70904f307dc4c17a2bee8cbc7f3d8601b) |
