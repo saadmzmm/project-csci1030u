@@ -124,6 +124,7 @@ def place_treasures(grid, open_cells, start, goal, treasure_count, random_genera
 
 
 def generate_maze(rows=9, columns=9, seed=None, treasure_count=3):
+
     # Prepare a board and a repeatable random generator
     validate_maze_options(rows, columns, seed, treasure_count)
     random_generator = random.Random(seed)
