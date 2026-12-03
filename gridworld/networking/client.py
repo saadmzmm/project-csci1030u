@@ -30,7 +30,7 @@ def read_arguments(argv=None):
 
 
 def build_request(command):
-    # Convert a player command into a server request
+    # Keep the original spelling for map names and use lowercase for controls.
     command = command.strip()
     action = command.lower()
 
@@ -39,6 +39,16 @@ def build_request(command):
 
     if action in ("h", "hint"):
         return {"type": "hint"}
+
+    words = action.split()
+    if words and words[0] in ("h", "hint"):
+        if len(words) != 3:
+            raise ValueError("Use hint ROW COL with zero-based coordinates.")
+        try:
+            row, column = map(int, words[1:])
+        except ValueError:
+            raise ValueError("Row and column must be integers.") from None
+        return {"type": "hint", "treasure": [row, column]}
 
     if action in ("u", "undo"):
         return {"type": "undo"}
@@ -53,7 +63,8 @@ def build_request(command):
 
 
 def show_help():
-    print("W/A/S/D: move | H: hint | U/undo: undo latest move | state: refresh | help: controls | Q: quit")
+    print("W/A/S/D: move | H: goal hint | hint ROW COL: treasure hint (zero-based)")
+    print("U/undo: undo latest move | state: refresh | help: controls | Q: quit")
     print("maps | check MAP_NAME | select MAP_NAME | select-generated JOB_ID")
     print("generate [ROWS COLUMNS [SEED [TREASURES]]]")
 
