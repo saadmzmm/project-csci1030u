@@ -39,17 +39,20 @@ def build_request(command):
     if command in ("h", "hint"):
         return {"type": "hint"}
 
+    if command in ("u", "undo"):
+        return {"type": "undo"}
+
     if command == "state":
         return {"type": "get_state"}
 
     if command in ("q", "quit"):
         return {"type": "quit"}
 
-    raise ValueError("Use W/A/S/D, H, state, help, or Q.")
+    raise ValueError("Use W/A/S/D, H, U/undo, state, help, or Q.")
 
 
 def show_help():
-    print("W/A/S/D: move | H: hint | state: refresh | help: controls | Q: quit")
+    print("W/A/S/D: move | H: hint | U/undo: undo latest move | state: refresh | help: controls | Q: quit")
 
 
 def read_command():
