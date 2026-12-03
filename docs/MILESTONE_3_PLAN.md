@@ -8,7 +8,7 @@
 - [ ] Implement world network commands
 - [ ] Test and document features
 
-### Saud
+### Saad
 - [x] Build multiplayer server
 - [x] Add concurrent client handling
 - [ ] Implement multiplayer gameplay
