@@ -1,4 +1,4 @@
-# Saad's second checkpoint serves multiple Gridworld clients at the same time.
+# Concurrent Gridworld server with one shared match.
 # A client sends one UTF-8 JSON object per line. The server owns the lobby.
 
 import argparse
@@ -105,6 +105,8 @@ class LobbyServer(socketserver.ThreadingTCPServer):
         # A connection is its player's identity. IDs keep increasing across departures.
         self.players = {}
         self.next_id = 1
+        self.winner_id = None
+        self.initial_grid = None
         self.lobby_lock = threading.Lock()
         super().__init__(address, ClientHandler)
 
@@ -113,12 +115,15 @@ class LobbyServer(socketserver.ThreadingTCPServer):
         host_id = roster[0]["id"]
         ready = len(roster) >= 2
         status = "Lobby ready." if ready else "Waiting for a second player."
+        if self.winner_id is not None:
+            status = f"P{self.winner_id} won."
         return {
             "type": "state",
             "world": self.world.get_data(),
             "players": roster,
-            "finished": False,
-            "phase": "ready" if ready else "waiting",
+            "finished": self.winner_id is not None,
+            "winner_id": self.winner_id,
+            "phase": "finished" if self.winner_id is not None else ("ready" if ready else "waiting"),
             "host_id": host_id,
             "message": f"Host: P{host_id}. {status}",
         }
@@ -128,6 +133,8 @@ class LobbyServer(socketserver.ThreadingTCPServer):
             raise ValueError("This connection already has a player.")
         if not isinstance(name, str) or not name.strip():
             raise ValueError("Choose a nonempty player name.")
+        if self.winner_id is not None:
+            raise ValueError("Match finished. Wait for the lobby to empty.")
         player = Player()
         player.setup(self.world.start_position)
         record = {"id": self.next_id, "name": name.strip(), **player.get_data()}
@@ -141,6 +148,8 @@ class LobbyServer(socketserver.ThreadingTCPServer):
         state["message"] = f"P{self.next_id} joined. {summary}"
         announcement = encode_message(state)
 
+        if max(len(welcome), len(announcement)) > MAX_MESSAGE_BYTES - 256:
+            raise ValueError("The lobby is full for this map.")
         self.players[peer] = record
         self.next_id += 1
         # The newly joined client must receive its own join reply first.
@@ -149,10 +158,47 @@ class LobbyServer(socketserver.ThreadingTCPServer):
 
     def leave(self, peer):
         departing = self.players.pop(peer, None)
-        if departing is None or not self.players:
+        if departing is None:
+            return
+        if not self.players:
+            # Restore treasures for the next group after the last player leaves.
+            if self.initial_grid is not None:
+                self.world.grid = self.initial_grid
+            self.initial_grid = None
+            self.winner_id = None
             return
         state = self.state(list(self.players.values()))
         state["message"] = f"P{departing['id']} left. " + state["message"]
+        frame = encode_message(state)
+        for client in self.players:
+            client.send_frame(frame)
+
+    def require_active_match(self):
+        if self.winner_id is not None:
+            raise ValueError("The match has finished.")
+        if len(self.players) < 2:
+            raise ValueError("Waiting for a second player.")
+
+    def move(self, peer, direction):
+        self.require_active_match()
+        record = self.players[peer]
+        player = Player()
+        player.load_data(record)
+
+        if direction not in ("w", "a", "s", "d"):
+            raise ValueError("Use a movement direction of w, a, s, or d.")
+        if self.initial_grid is None:
+            self.initial_grid = [row.copy() for row in self.world.grid]
+
+        # Player.move applies the original wall, treasure and goal scoring rules.
+        # dispatch holds the lobby lock through the move and the broadcast.
+        reward = player.move(direction, self.world)
+        record.update(player.get_data())
+        if self.world.is_goal(player.position):
+            self.winner_id = record["id"]
+
+        state = self.state(list(self.players.values()))
+        state["message"] = f"P{record['id']} moved ({reward:+d}). " + state["message"]
         frame = encode_message(state)
         for client in self.players:
             client.send_frame(frame)
@@ -168,10 +214,7 @@ class LobbyServer(socketserver.ThreadingTCPServer):
         if command == "get_state":
             peer.send_frame(encode_message(self.state(list(self.players.values()))))
         elif command == "move":
-            if request.get("direction") not in ("w", "a", "s", "d"):
-                raise ValueError("Use a movement direction of w, a, s, or d.")
-            # Movement and scoring belong to the next gameplay checkpoint.
-            raise ValueError("Movement is not enabled at this server checkpoint.")
+            self.move(peer, request.get("direction"))
         elif command == "hint":
             raise ValueError("Hints are not enabled at this server checkpoint.")
         else:
