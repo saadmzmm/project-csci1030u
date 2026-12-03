@@ -9,16 +9,16 @@ python -m gridworld.networking.client --host 127.0.0.1 --port 5000 --name Irfan
 The client needs a server implementing the contract below. A production server is
 not included yet. Without one, the client prints a connection error and exits.
 
-The client implementation is split into three files. Each uses separate checks, clear
+The client implementation uses focused files. Each uses separate checks, clear
 steps, and extra spacing for readability instead of an 80-line limit:
 
 - `gridworld/networking/client.py`: arguments, commands, and displaying received updates.
 - `gridworld/networking/network.py`: TCP connection, JSON framing, receiver thread, and cleanup.
 - `gridworld/networking/display.py`: board validation, player markers, scores, and messages.
 
-The separate map-job service is in `gridworld/networking/map_jobs.py`.
-See [MAP_JOBS.md](MAP_JOBS.md) for its queue and worker API. World network
-commands are not connected to this service yet.
+The map-job service is in `gridworld/networking/map_jobs.py`. World commands and
+server handlers are in `gridworld/networking/world_commands.py`.
+See [MAP_JOBS.md](MAP_JOBS.md) and [WORLD_COMMANDS.md](WORLD_COMMANDS.md) for their APIs.
 
 ## Commands
 
@@ -29,6 +29,11 @@ commands are not connected to this service yet.
 | H or hint | `{"type":"hint"}` |
 | state | `{"type":"get_state"}` |
 | help | Displays local help; sends nothing |
+| maps | `{"type":"list_maps"}` |
+| check MAP_NAME | `{"type":"check_map","map_name":"MAP_NAME"}` |
+| generate ROWS COLUMNS SEED | `{"type":"generate_map","rows":9,"columns":9,"seed":42,"treasure_count":3}` (example) |
+| select MAP_NAME | `{"type":"select_map","map_name":"MAP_NAME"}` |
+| select-generated JOB_ID | `{"type":"select_map","generated_job_id":7}` (example) |
 | Q or quit, EOF, Ctrl+C at the prompt | `{"type":"quit"}`, then closes |
 
 Movement directions are lowercase. The client requests actions; it never awards
@@ -44,6 +49,9 @@ points, moves a local player, or changes the authoritative world.
 - Send replies to move, hint, and get_state requests. State replies can also be
   broadcast to everyone after another player acts.
 - Quit requires no reply.
+- World requests can return maps or map_job_queued replies. Completed work arrives
+  as map_job_result. Generated selection can return map_selected. See the world
+  commands document for complete message fields and selection policy.
 - After joining, a single background thread receives replies and unsolicited
   state/info/hint/error messages while the main thread reads terminal commands.
   The command loop only sends messages. It does not call synchronous `request()`.

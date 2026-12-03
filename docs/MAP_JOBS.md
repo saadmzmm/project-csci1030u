@@ -1,8 +1,9 @@
 # Map-job queue and worker
 
 `gridworld/networking/map_jobs.py` provides a map-checking service for the future
-server. It does not need a socket connection to run. Maze generation and world
-network commands remain separate tasks.
+server. It does not need a socket connection to run. It also queues backtracking
+maze generation and file validation for selection. The world-command handlers
+connect this service to the network protocol described in [WORLD_COMMANDS.md](WORLD_COMMANDS.md).
 
 ## Try it locally
 
@@ -94,9 +95,17 @@ The grid above is an abbreviated example. Actual results include the loaded
 map's full world data. A failed result has `ok: false` and an error message but
 no `world` field.
 
-Results are currently an internal Python API. The terminal client does not yet
-accept `map_job_result` messages over the network. Connecting this API to server
-handlers and client commands is the later world-network-commands task.
+The terminal client accepts these results as network messages. `WorldCommands`
+collects completed results and caches generated previews. For selection jobs it
+calls the server's selection callback. A server dispatcher must deliver the
+returned result to the client ID. The production server remains pending.
+
+`submit_generation(client_id, rows, columns, seed, treasure_count)` queues a
+backtracking maze. `submit_selection(client_id, map_name)` queues validation of
+a file before the world handler applies lobby selection rules. `list_maps()`
+returns available JSON filenames. Generated jobs use `operation: generate_map`
+and do not require a `map_name` field. See [MAZE_GENERATION.md](MAZE_GENERATION.md)
+for generator options and complexity.
 
 `get_result(timeout=...)` raises `queue.Empty` if the wait expires. Call it again
 when ready to collect more results. Drain results regularly so completed boards

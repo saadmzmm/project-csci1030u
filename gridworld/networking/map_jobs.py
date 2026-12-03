@@ -6,6 +6,7 @@ import queue
 import threading
 
 from gridworld.world import World
+from gridworld.maze import generate_maze
 
 
 PROJECT_FOLDER = Path(__file__).resolve().parent.parent.parent
@@ -33,6 +34,7 @@ class MapJobWorker:
     def start(self):
         # Start this worker once before submitting jobs
         with self.lock:
+
             if self.thread is not None:
                 raise RuntimeError("This worker has already been started.")
 
@@ -45,20 +47,50 @@ class MapJobWorker:
 
     def submit_check(self, client_id, map_name):
         # Add a map request without waiting for the map check to finish
-        if type(client_id) is not int:
-            raise ValueError("The client ID must be an integer.")
+        return self.submit_map_file(client_id, map_name, "check_map")
 
-        if client_id < 1:
-            raise ValueError("The client ID must be positive.")
+    def submit_selection(self, client_id, map_name):
+        # Validate a file before the server decides whether to select its board
+        return self.submit_map_file(client_id, map_name, "select_map")
 
+    def submit_map_file(self, client_id, map_name, operation):
+        # Validate the filename before adding its request to the queue
         if not isinstance(map_name, str):
             raise ValueError("The map name must be text.")
 
         if map_name.strip() == "":
             raise ValueError("The map name cannot be empty.")
 
+        details = {
+            "operation": operation,
+            "map_name": map_name,
+        }
+
+        return self.submit_job(client_id, details)
+
+    def submit_generation(self, client_id, rows, columns, seed=None, treasure_count=3):
+        # The worker checks generator settings and returns a failed result if needed
+        details = {
+            "operation": "generate_map",
+            "rows": rows,
+            "columns": columns,
+            "seed": seed,
+            "treasure_count": treasure_count,
+        }
+
+        return self.submit_job(client_id, details)
+
+    def submit_job(self, client_id, details):
+        # Create a job ID and store one complete request in the queue
+        if type(client_id) is not int:
+            raise ValueError("The client ID must be an integer.")
+
+        if client_id < 1:
+            raise ValueError("The client ID must be positive.")
+
         # Keep ID allocation and queue submission together when clients submit at once
         with self.lock:
+
             if self.thread is None:
                 raise RuntimeError("Start the worker before submitting jobs.")
 
@@ -69,9 +101,8 @@ class MapJobWorker:
             job = {
                 "job_id": job_id,
                 "client_id": client_id,
-                "operation": "check_map",
-                "map_name": map_name,
             }
+            job.update(details)
 
             # Queue.Full lets the server report that the map service is busy
             self.jobs.put_nowait(job)
@@ -85,6 +116,7 @@ class MapJobWorker:
             job = self.jobs.get()
 
             try:
+
                 if job is None:
                     return  # None marks the end of the queue
 
@@ -100,11 +132,13 @@ class MapJobWorker:
             "job_id": job["job_id"],
             "client_id": job["client_id"],
             "operation": job["operation"],
-            "map_name": job["map_name"],
         }
 
+        if "map_name" in job:
+            result["map_name"] = job["map_name"]
+
         try:
-            world_data = self.check_map(job["map_name"])
+            world_data = self.run_job(job)
         except Exception as error:
             # A failed job must not stop the worker from checking the next map
             result["ok"] = False
@@ -112,9 +146,59 @@ class MapJobWorker:
         else:
             result["ok"] = True
             result["message"] = "Map check passed."
+
+            if job["operation"] == "generate_map":
+                result["message"] = "Maze generated."
+
             result["world"] = world_data
 
         return result
+
+    def run_job(self, job):
+        # Choose the work to perform without changing an active match
+        operation = job["operation"]
+
+        if operation == "generate_map":
+            rows = job["rows"]
+            columns = job["columns"]
+            seed = job["seed"]
+            treasure_count = job["treasure_count"]
+
+            return generate_maze(
+                rows=rows,
+                columns=columns,
+                seed=seed,
+                treasure_count=treasure_count,
+            )
+
+        if operation in ("check_map", "select_map"):
+            map_name = job["map_name"]
+            return self.check_map(map_name)
+
+        raise ValueError("Unknown map job operation.")
+
+    def list_maps(self):
+        # Return only JSON files that stay inside the configured maps folder
+        names = []
+
+        for path in self.maps_folder.iterdir():
+
+            if not path.is_file():
+                continue
+
+            file_extension = path.suffix.lower()
+
+            if file_extension != ".json":
+                continue
+
+            resolved_path = path.resolve()
+
+            if resolved_path.parent != self.maps_folder:
+                continue
+
+            names.append(path.name)
+
+        return sorted(names)
 
     def check_map(self, map_name):
         # Accept a map filename instead of an arbitrary server file path
@@ -124,10 +208,13 @@ class MapJobWorker:
         if "\\" in map_name:
             raise ValueError("Choose a map filename without folders.")
 
-        if Path(map_name).suffix.lower() != ".json":
+        file_extension = Path(map_name).suffix.lower()
+
+        if file_extension != ".json":
             raise ValueError("Choose a JSON map file.")
 
-        map_path = (self.maps_folder / map_name).resolve()
+        map_path = self.maps_folder / map_name
+        map_path = map_path.resolve()
 
         if map_path.parent != self.maps_folder:
             raise ValueError("The map must be inside the maps folder.")
@@ -144,6 +231,7 @@ class MapJobWorker:
     def stop(self):
         # Reject new jobs and put the stop marker after all accepted jobs
         with self.lock:
+
             if self.thread is None:
                 return
 
@@ -174,6 +262,7 @@ def main(argv=None):
             result = worker.get_result()
             job_id = result["job_id"]
             print(f"Job {job_id}: {result['message']}")
+
             if not result["ok"]:
                 failed = True
 
@@ -185,6 +274,7 @@ def main(argv=None):
 
     if failed:
         return 1
+
     return 0
 
 
