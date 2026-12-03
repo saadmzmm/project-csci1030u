@@ -26,6 +26,30 @@ See [CONTRIBUTIONS.md](CONTRIBUTIONS.md) for individual implementation commits.
 - Run the commands below from the repository root.
 - On Windows, `py` can be used instead of `python`.
 
+## Start from the main menu
+
+```powershell
+python main.py
+```
+
+```text
+GRIDWORLD ARENA
+1 - Single-player
+2 - Host multiplayer server
+3 - Join multiplayer game
+Q - Quit
+```
+
+Choose `1` to open the original World Menu. Choose `2` to host a server and enter
+its listen address, port, and map file. Press Enter to accept each default.
+Keep the server terminal open and use another terminal to run `python main.py`
+and choose `3` to join. Other computers also choose `3` and enter the host
+computer's IPv4 address, the server port, and a player name.
+
+After joining, use `maps`, `check MAP_NAME`, and `select MAP_NAME` to list,
+preview, and select maps. Only the host can select a map before the first move.
+The direct server and client commands below also remain available.
+
 ## Play multiplayer on one computer
 
 Open three terminals in the project folder. Keep the server running while the
@@ -75,6 +99,12 @@ Replace the example address with the server computer's actual address. The host
 computer can run its own client using `127.0.0.1`. Allow Python through the Windows
 firewall on the private network if prompted. Clients connect to the server's IPv4
 address rather than `0.0.0.0`.
+
+When changing Wi-Fi networks, run `ipconfig` again because the server's IPv4
+address may change. The other player should use the new address when joining.
+The code and port can stay the same. University Wi-Fi may block connections
+between devices even when both use the same Wi-Fi name. If this happens, use a
+shared hotspot if permitted or run both clients on one computer with `127.0.0.1`.
 
 ## Multiplayer controls
 
@@ -187,8 +217,9 @@ The server also accepts `--host` and `--port`. The client accepts `--host`,
 python main.py
 ```
 
-The World Menu provides board selection, preview, map validation, and starting
-the game. During play, use `W/A/S/D` to move, `H` for a goal hint, `V` to save,
+Choose `1` for single-player. The World Menu provides board selection, preview,
+map validation, and starting the game. During play, use `W/A/S/D` to move,
+`H` for a goal hint, `V` to save,
 `L` to load, and `Q` to quit.
 
 To choose a map and save-file location:
@@ -197,7 +228,9 @@ To choose a map and save-file location:
 python main.py --map-file data/maps/default.json --save-file data/saves/save.json
 ```
 
-The save contains the player's position and score plus the world grid and start.
+Passing `--map-file` or `--save-file` opens single-player directly without the
+mode menu. The save contains the player's position and score plus the world grid
+and start.
 Collected treasure remains collected after loading. The save directory must
 already exist. Saving and loading are single-player features.
 
@@ -205,7 +238,8 @@ already exist. Saving and loading are single-player features.
 
 | File | Responsibility |
 |---|---|
-| `main.py` and `gridworld/cli.py` | Single-player entry point, World Menu, and controls |
+| `main.py` | Mode menu for single-player, hosting, and joining |
+| `gridworld/cli.py` | Single-player World Menu and controls |
 | `gridworld/game.py` | Coordinates the local player and world |
 | `gridworld/player.py` | Movement, scoring, and the original recursive route search |
 | `gridworld/world.py` | Board data, map loading, treasure collection, and validation |

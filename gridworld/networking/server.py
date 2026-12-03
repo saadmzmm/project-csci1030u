@@ -373,12 +373,12 @@ class LobbyServer(socketserver.ThreadingTCPServer):
             raise ValueError("Unknown command.")
 
 
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser(description="Host the Gridworld multiplayer lobby.")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=5000)
     parser.add_argument("--map-file", default="data/maps/default.json")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     world = World()
     try:
         world.load_map(args.map_file)
