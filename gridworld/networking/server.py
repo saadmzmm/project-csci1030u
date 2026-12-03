@@ -10,6 +10,7 @@ from queue import SimpleQueue
 
 from gridworld.networking.network import MAX_MESSAGE_BYTES
 from gridworld.player import Player
+from gridworld.route_hints import route_hint
 from gridworld.world import World
 
 
@@ -250,7 +251,11 @@ class LobbyServer(socketserver.ThreadingTCPServer):
         elif command == "undo":
             self.undo(peer)
         elif command == "hint":
-            raise ValueError("Hints are not enabled at this server checkpoint.")
+            self.require_active_match()
+            if "treasure" in request and request["treasure"] is None:
+                raise ValueError("Use [row, column] for a selected treasure.")
+            hint = route_hint(self.world, self.players[peer]["position"], request.get("treasure"))
+            peer.send_frame(encode_message(hint))
         else:
             raise ValueError("Unknown command.")
 

@@ -39,6 +39,16 @@ def build_request(command):
     if command in ("h", "hint"):
         return {"type": "hint"}
 
+    words = command.split()
+    if words[:1] in (["h"], ["hint"]):
+        if len(words) != 3:
+            raise ValueError("Use hint ROW COL with zero-based coordinates.")
+        try:
+            row, column = map(int, words[1:])
+        except ValueError:
+            raise ValueError("Row and column must be integers.") from None
+        return {"type": "hint", "treasure": [row, column]}
+
     if command in ("u", "undo"):
         return {"type": "undo"}
 
@@ -52,7 +62,7 @@ def build_request(command):
 
 
 def show_help():
-    print("W/A/S/D: move | H: hint | U/undo: undo latest move | state: refresh | help: controls | Q: quit")
+    print("W/A/S/D: move | H: goal hint | hint ROW COL: treasure hint (zero-based) | U/undo: undo latest move | state: refresh | help: controls | Q: quit")
 
 
 def read_command():
