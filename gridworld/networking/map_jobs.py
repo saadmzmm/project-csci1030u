@@ -112,16 +112,25 @@ class MapJobWorker:
 
     def run(self):
         # AI was used for help See AI-USAGE.md for details
+
+        # Keep the worker running until it receives a stop instruction
         while True:
+
+            # Get the next job from the queue and wait if it is empty
             job = self.jobs.get()
 
             try:
 
+                # Stop the worker if the job is None
                 if job is None:
                     return  # None marks the end of the queue
 
+                # Process the job such as validating or generating a map
                 result = self.process_job(job)
+
+                # Store the result in the results queue for the server
                 self.results.put(result)
+            # Mark the job as done even if an error occurs
             finally:
                 self.jobs.task_done()
 

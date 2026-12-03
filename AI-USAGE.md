@@ -69,8 +69,6 @@ Each member is responsible for reviewing their disclosure and ensuring it accura
 
 ### Milestone 3 — Final Product
 
-**Status:** Not yet completed.
-
 This section will be updated as Milestone 3 development progresses.
 
 | Student | AI tool(s) used | Used it for | Generated code? Where, and how was it verified? |

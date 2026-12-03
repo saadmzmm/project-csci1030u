@@ -23,7 +23,7 @@ Team usernames are listed in [README.md](README.md). The historical [Milestone 2
 
 **Saad's prototype work:** Initial board display, player movement, boundary/wall checks, action results, and scoring. Relevant history includes `a7ec4cf` (grid display/movement) and `c37753d` (player movement/reward system). Commit `9da08e0` records the shared project plan and assigned slices.
 
-**Milestone 1 authorship clarification:** During the initial prototype stage, Saad handled the GitHub commits for the shared project while the team coordinated through Discord. **Irfan's Milestone 1 cells above reference shared commits authored by Saad; they are not individually authored commit evidence for Irfan.** The original record is preserved for historical accuracy.
+**Milestone 1 collaboration and commit history:** Both Saad Moazzam and Irfan Nasery contributed to the prototype. At that stage, the program was contained in one Python file. We communicated and shared our changes through Discord, and Saad committed and pushed the combined work to GitHub. This is why both students' rows show the same commit IDs: they point to the shared prototype containing our work. Git records Saad as the author of those commits because he created them. The shared IDs describe our collaboration, rather than separate commits authored by each student.
 
 ## Milestone 2 — Practical Application (Unit 03)
 
@@ -92,7 +92,67 @@ These are the cases tested; they are not a claim of exhaustive test coverage.
 
 ## Milestone 3 — Final Product (Units 04–05)
 
+The final checkpoint requires two or more players using the same server. Each member must demonstrate meaningful work in four topics: data structures, an algorithm strategy, sockets, and concurrency.
+
+### Contribution matrix
+
 | Student | Data structure | Algorithm strategy | Sockets | Concurrency |
 |---|---|---|---|---|
-| Saad Moazzam | [35f3799](https://github.com/saadmzmm/project-csci1030u/commit/35f379978b4247b61f61e6226bce30b8640b7c15) | [db40e8c](https://github.com/saadmzmm/project-csci1030u/commit/db40e8cb838d94efca82bd296ad2bfa02748b075) | [581ff8b](https://github.com/saadmzmm/project-csci1030u/commit/581ff8bcbc5fc96ae5c888a341de77d5614d7f8b) | [d760872](https://github.com/saadmzmm/project-csci1030u/commit/d7608729a3ebc25e2830f36976f6dd19e4cd867d) |
-| Irfan Nasery | [24066d6](https://github.com/saadmzmm/project-csci1030u/commit/24066d6f8cb11673fea008c91de7c09fbc30afc8) [69b192f](https://github.com/saadmzmm/project-csci1030u/commit/69b192f7be95991d83c905aa41c667bf1183b6fb) | [69b192f](https://github.com/saadmzmm/project-csci1030u/commit/69b192f7be95991d83c905aa41c667bf1183b6fb) | [dc826ab](https://github.com/saadmzmm/project-csci1030u/commit/dc826ab70904f307dc4c17a2bee8cbc7f3d8601b) | [dc826ab](https://github.com/saadmzmm/project-csci1030u/commit/dc826ab70904f307dc4c17a2bee8cbc7f3d8601b) [24066d6](https://github.com/saadmzmm/project-csci1030u/commit/24066d6f8cb11673fea008c91de7c09fbc30afc8) |
+| **Saad Moazzam** | [35f3799](https://github.com/saadmzmm/project-csci1030u/commit/35f379978b4247b61f61e6226bce30b8640b7c15) | [db40e8c](https://github.com/saadmzmm/project-csci1030u/commit/db40e8cb838d94efca82bd296ad2bfa02748b075) | [581ff8b](https://github.com/saadmzmm/project-csci1030u/commit/581ff8bcbc5fc96ae5c888a341de77d5614d7f8b) | [d760872](https://github.com/saadmzmm/project-csci1030u/commit/d7608729a3ebc25e2830f36976f6dd19e4cd867d) |
+| **Irfan Nasery** | [24066d6](https://github.com/saadmzmm/project-csci1030u/commit/24066d6f8cb11673fea008c91de7c09fbc30afc8) [69b192f](https://github.com/saadmzmm/project-csci1030u/commit/69b192f7be95991d83c905aa41c667bf1183b6fb) | [69b192f](https://github.com/saadmzmm/project-csci1030u/commit/69b192f7be95991d83c905aa41c667bf1183b6fb) | [dc826ab](https://github.com/saadmzmm/project-csci1030u/commit/dc826ab70904f307dc4c17a2bee8cbc7f3d8601b) [e79c5d0](https://github.com/saadmzmm/project-csci1030u/commit/e79c5d0787de3638fb24b42403069b6ee0f6902a) | [dc826ab](https://github.com/saadmzmm/project-csci1030u/commit/dc826ab70904f307dc4c17a2bee8cbc7f3d8601b) [24066d6](https://github.com/saadmzmm/project-csci1030u/commit/24066d6f8cb11673fea008c91de7c09fbc30afc8) [e79c5d0](https://github.com/saadmzmm/project-csci1030u/commit/e79c5d0787de3638fb24b42403069b6ee0f6902a) |
+
+A commit may appear in more than one column when it contains substantial work for several topics. The sections below explain each member's implementation. The linked commits show the individual work rather than relying on merge commits alone.
+
+### Saad Moazzam — Player and server features
+
+| Units 04–05 topic | Implementation in Saad's slice | Supporting commit(s) |
+|---|---|---|
+| **Data structure** | Added a move-history stack in `gridworld/networking/server.py`. Before a move, the server saves the board, positions, and scores. `undo()` removes the latest entry and restores it after checking which player made the move. | `35f3799` |
+| **Algorithm strategy** | Added backtracking hints in `gridworld/route_hints.py`. The search remembers visited cells and returns from dead ends. It finds a route to the goal or through a selected treasure before the goal. A hint request takes O(N) time and O(N) memory for N board cells. | `db40e8c` |
+| **Sockets** | Built the TCP lobby server and JSON request handlers in `gridworld/networking/server.py`. Added player IDs, shared movement and scoring, winner updates, and requests for goal and treasure hints. | `581ff8b`, `f928e50`, `db40e8c` |
+| **Concurrency** | Added separate connection handlers, outgoing queues, and writer threads so one waiting player does not block others. A shared lock protects changes to the board and player records. | `d760872` |
+
+**Supporting commits:**
+
+- `581ff8b` — Add TCP lobby server for the Gridworld client.
+- `d760872` — Handle simultaneous clients and disconnects safely.
+- `f928e50` — Share player movement, treasure scoring and match completion.
+- `35f3799` — Restore the latest eligible move using an undo history stack.
+- `7e1e3b6` — Support undo in the terminal client.
+- `db40e8c` — Add treasure-aware backtracking route hints.
+
+### Irfan Nasery — World and client features
+
+| Units 04–05 topic | Implementation in Irfan's slice | Supporting commit(s) |
+|---|---|---|
+| **Data structure** | Added a FIFO queue in `gridworld/networking/map_jobs.py` to process map requests in arrival order. Each request includes its task ID and player ID. Added a path stack in `gridworld/maze.py` so maze generation can return from dead ends. | `24066d6`, `69b192f` |
+| **Algorithm strategy** | Added backtracking maze generation in `gridworld/maze.py`. It opens passages to unvisited cells and goes backward when stuck. A seed allows the same maze to be recreated. Generation takes O(N) time and O(N) memory for N board cells. | `69b192f` |
+| **Sockets** | Built the TCP/JSON client in `gridworld/networking/client.py` and `network.py`. Added board display, incomplete-message handling, connection errors, and cleanup. Added world commands and connected their handlers to the multiplayer server. | `dc826ab`, `69b192f`, `e79c5d0` |
+| **Concurrency** | Added a client receiving thread so updates appear while a player types. Added a background map worker and a result-delivery thread on the server. Completed map requests are sent to the correct player without holding up gameplay. | `dc826ab`, `24066d6`, `e79c5d0` |
+
+**Supporting commits:**
+
+- `dc826ab` — Add command-line networking client and protocol documentation.
+- `24066d6` — Add map-job queue and background worker.
+- `69b192f` — Add backtracking mazes and world commands with undo integration.
+- `e79c5d0` — Complete server integration and update Milestone 3 documentation.
+- `3935da5` — Add game mode menu and update README instructions.
+- `db306a0` — Add time complexity documentation and README link.
+
+### Integration and observed tests
+
+The client and server were connected so both players use one shared board. The `main.py` menu provides single-player, host, and join choices. The design is described in [docs/DESIGN.md](docs/DESIGN.md), and both members' time-complexity explanations are in [docs/TIME_COMPLEXITY.md](docs/TIME_COMPLEXITY.md).
+
+The following scenarios were checked during development:
+
+- Hosting a server and joining with two clients through the main menu.
+- Playing from two computers on the same local network and receiving each other's updates while waiting for input.
+- Movement penalties, treasure rewards, shared treasure collection, and announcing the winner.
+- Undoing the latest move, rejecting another player's undo, and restoring positions, scores, and treasure.
+- Goal hints and treasure hints using the current board, including treasure restored by undo.
+- Checking map files, generating repeatable mazes, and selecting a board before the first move.
+- Rejecting map selection from a non-host or after the match has started.
+- Keeping player commands working while a map check waits in the background.
+- Reporting invalid requests and map errors, handling disconnects, transferring the host role, and stopping worker threads.
+
+The full local development suite passed 69 automated tests. Six hint tests are stored in the repository. The remaining development tests were kept locally. These results describe the checks performed rather than a guarantee that every possible input has been tested.

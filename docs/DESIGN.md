@@ -2,14 +2,38 @@
 
 Two or more players share a board through one server. The first to reach the goal wins.
 
+## How the game works
+
+- `main.py` offers single-player, hosting, or joining a multiplayer game.
+- Single-player opens a World Menu to choose, preview, and check a board.
+  `Game` connects the player and world. In multiplayer, the host selects the
+  shared board before anyone moves.
+- For each movement command, `Player` checks the destination through `World`.
+  Valid moves change position. Walls and boundaries block movement. The score
+  changes and collected treasure becomes an empty cell.
+- Players can request hints. Multiplayer also supports undo. Single-player can
+  save and load the board, position, and score through `storage.py`.
+- Reaching the goal ends the game. In multiplayer, the server announces the
+  winner to everyone.
+
 ## How the parts work together
 
-- `client.py` reads commands. `network.py` sends and receives messages.
-  `display.py` shows the board and scores.
-- `server.py` owns the shared game. It uses `Player` for movement and scoring
-  and `World` for board rules and treasure.
-- `world_commands.py` sends map checks and generation jobs to `MapJobWorker`.
-  Results include a player ID so they reach the correct client.
+- **Menus and display:** `main.py` chooses the mode. `cli.py` handles
+  single-player menus and commands. For multiplayer, `client.py` reads commands
+  and `display.py` shows the board and scores.
+- **Game rules:** `World` stores the board and checks walls, boundaries, goals,
+  and treasure. `Player` stores position and score and applies movement rules.
+  `Game` brings them together for single-player. In multiplayer, `server.py`
+  manages the shared world and players and reuses those rules.
+- **Files and maps:** Maps are stored as JSON files. `storage.py` saves and
+  loads single-player progress. `world_commands.py` sends map tasks to
+  `MapJobWorker`, which checks maps or calls `maze.py` to create a new one.
+- **Shared updates:** `network.py` carries commands to the server and returns
+  updates. The server decides the result and sends the same game state to all
+  players. Map-task results include a player ID to reach the requester.
+
+This keeps menus, game rules, file handling, and network connections separate.
+Both modes use the same movement rules and the server keeps multiplayer in sync.
 
 ## Sockets and concurrency
 
