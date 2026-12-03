@@ -6,12 +6,10 @@
 - [x] Implement map-job queue and worker (FIFO map checks with requester IDs and graceful shutdown tested locally; server integration pending)
 - [x] Implement backtracking maze generation (seeded connected mazes with O(N) generation and independent graph tests)
 - [x] Implement world network commands (client commands and reusable server handlers tested over TCP; production server integration pending)
-- [ ] Test and document features
 
 ### Saad
 - [x] Build multiplayer server
 - [x] Add concurrent client handling
-- [ ] Implement multiplayer gameplay
-- [ ] Implement undo stack
-- [ ] Extend backtracking hints
-- [ ] Test and document features
+- [x] Implement multiplayer gameplay
+- [x] Implement undo stack
+- [x] Extend backtracking hints

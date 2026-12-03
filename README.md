@@ -1,236 +1,258 @@
-
 # Gridworld Arena
 
-**CSCI 1030U — Group Project | Milestone 2: Practical Application**
+**CSCI 1030U Group Project - Milestone 3: Final Product**
 
-Gridworld Arena is a single-machine, terminal-based Python game. The player navigates a grid, avoids walls, collects treasures, and tries to reach the goal while earning a score. Milestone 2 extends the original prototype with classes, JSON file handling, recursion, command-line options, and an interactive terminal interface.
+Gridworld Arena is a command-line Python game. Players navigate a shared board,
+avoid walls, collect treasure, and race to the goal. A TCP server manages the
+multiplayer game while background threads receive updates and process map jobs.
+The original single-player mode is also available.
 
-The Milestone 2 features described below have been implemented and tested on the example map. Reinforcement learning, networking, and concurrency are **future goals**, not current functionality.
+Route hints and maze generation use backtracking algorithms. There is no trained
+AI model or computer-controlled opponent.
 
 ## Team
 
-| Full name | GitHub username |
-|---|---|
-| Saad Moazzam | [@saadmzmm](https://github.com/saadmzmm) |
-| Irfan Nasery | [@IR-Code4i6](https://github.com/IR-Code4i6) |
-
-Individual implementation commits are recorded in [CONTRIBUTIONS.md](CONTRIBUTIONS.md).
-
-## Requirements and setup
-
-- **Python:** Uses the standard library only; no `pip install` step is needed.
-- **Tested environment:** Windows using the `py` launcher. The exact Python version was not recorded in the test logs.
-- **Working directory:** Run commands from the repository root so relative `data/` paths resolve correctly.
-
-Start the application:
-
-```powershell
-py main.py
-```
-
-Alternatively, where `python` is the appropriate command:
-
-```bash
-python main.py
-```
-
-Use a JSON board and choose a save-file location:
-
-```powershell
-py main.py --map-file data/maps/default.json --save-file data/saves/save.json
-```
-
-View the command-line options:
-
-```powershell
-py main.py --help
-```
-
-| Argument | Meaning | Default |
+| Student | GitHub | Main responsibilities |
 |---|---|---|
-| `--map-file PATH` | Load the specified JSON map before opening the World Menu | Original board |
-| `--save-file PATH` | File used by the **V** (save) and **L** (load) commands | `data/saves/save.json` |
+| Irfan Nasery | [@IR-Code4i6](https://github.com/IR-Code4i6) | World and maps, command-line client, background receiving, map-job queue, and maze generation |
+| Saad Moazzam | [@saadmzmm](https://github.com/saadmzmm) | Player movement and scoring, multiplayer server, concurrent connections, undo history, and route hints |
 
-**Note:** The directory containing the save file must already exist. The program reports a save error rather than creating a missing directory automatically.
+See [CONTRIBUTIONS.md](CONTRIBUTIONS.md) for individual implementation commits.
 
-## Using the application
+## Requirements
 
-### 1. World Menu
+- Python 3.11 was used for testing.
+- Only the Python standard library is needed. There are no packages to install.
+- Run the commands below from the repository root.
+- On Windows, `py` can be used instead of `python`.
 
-On launch, the application displays:
+## Play multiplayer on one computer
 
-```text
-WORLD MENU
-1 - Select a board
-2 - Preview board
-3 - Run map check
-4 - Start game
-Q - Quit
+Open three terminals in the project folder. Keep the server running while the
+clients are connected.
+
+**Terminal 1 - start the server:**
+
+```powershell
+python -m gridworld.networking.server
 ```
 
-- **1 — Select a board:** Choose the original board (`0`) or a JSON map found in `data/maps/`.
-- **2 — Preview board:** Display the selected grid and its symbols.
-- **3 — Run map check:** Recursively check that the goal and remaining treasures are reachable from the start.
-- **4 — Start game:** Start only when the map passes the reachability check.
-- **Q — Quit:** Exit from the World Menu.
+The default address is `127.0.0.1:5000`. The server loads
+`data/maps/default.json`.
 
-For example, `data/maps/default.json` displays:
+**Terminal 2 - connect the first player:**
 
-```text
-P . . . T
-. # . # .
-T . . . .
-# . # . .
-. . T . G
+```powershell
+python -m gridworld.networking.client --name Irfan
 ```
 
-### 2. Gameplay controls
+**Terminal 3 - connect the second player:**
 
-| Key | Action |
+```powershell
+python -m gridworld.networking.client --name Saad
+```
+
+The first connected player is the host. Movement, undo, and hints become available
+when at least two players are connected. More than two players can join.
+
+## Play on two computers
+
+Both computers need the project code and must be on a local network that allows
+them to communicate. On the computer hosting the server:
+
+```powershell
+python -m gridworld.networking.server --host 0.0.0.0 --port 5000
+```
+
+On Windows, run `ipconfig` to find that computer's local IPv4 address. For example,
+if the address is `192.168.1.20`, the other computer connects with:
+
+```powershell
+python -m gridworld.networking.client --host 192.168.1.20 --port 5000 --name Saad
+```
+
+Replace the example address with the server computer's actual address. The host
+computer can run its own client using `127.0.0.1`. Allow Python through the Windows
+firewall on the private network if prompted. Clients connect to the server's IPv4
+address rather than `0.0.0.0`.
+
+## Multiplayer controls
+
+| Command | Action |
 |---|---|
-| **W** | Move up |
-| **A** | Move left |
-| **S** | Move down |
-| **D** | Move right |
-| **H** | Show a hint for the next move toward the goal |
-| **V** | Save player and world state to the selected JSON file |
-| **L** | Load player and world state from the selected JSON file |
-| **Q** | Quit the game |
+| `W`, `A`, `S`, `D` | Move up, left, down, or right |
+| `H` or `hint` | Request the next move toward the goal |
+| `hint ROW COLUMN` | Request the next move toward a selected remaining treasure |
+| `U` or `undo` | Undo your move if it is the latest move in the shared history |
+| `state` | Request the current board and player information |
+| `help` | Display the controls |
+| `Q` or `quit` | Disconnect |
 
-Input is case-insensitive and surrounding spaces are ignored. Entering `Q`, or ending terminal input, exits cleanly.
+Coordinates start at zero. On the default map, `hint 2 0` targets the treasure at
+row 2 and column 0. A treasure hint avoids entering the goal before reaching the
+treasure and checks that the goal is reachable afterward. Hints provide a valid
+route rather than a guaranteed shortest route. They do not move the player or
+change the score.
 
-**Grid symbols:** `P` = player, `#` = wall, `G` = goal, `T` = uncollected treasure, and `.` = empty cell.
+The server broadcasts movement and undo updates to all players. Updates appear
+even while a client is waiting for keyboard input.
 
-### 3. Scoring
+### Match rules
+
+- The first player to reach the goal wins. Collecting every treasure is optional.
+- Treasure is shared. Once collected, another player cannot collect it again.
+- Undo restores positions, scores, and treasure from before the latest move.
+  Only the player responsible for that move may undo it. Blocked moves can also
+  be undone because they change the score.
+- Joining or leaving clears undo history because the player roster has changed.
+- If fewer than two players remain, movement, undo, and hints pause.
+- When the host leaves, the earliest remaining player becomes the host.
+- After a win, movement, undo, and hints stop. All players must disconnect before
+  a new group can join. When the lobby empties, the selected board's treasure is
+  restored for the next match.
+
+### Board symbols and scoring
+
+| Symbol | Meaning |
+|---|---|
+| `.` | Open cell |
+| `#` | Wall |
+| `T` | Remaining treasure |
+| `G` | Goal |
+| `P1`, `P2`, ... | Player positions |
+| `*` | Two or more players occupying the same cell |
+| `S` | Starting position in a map preview |
 
 | Action | Score change |
 |---|---:|
-| Valid move to an empty square | `-1` |
-| Blocked move (wall or outside the grid) | `-5` |
-| Valid move collecting treasure | `+19` net (`-1` movement + `20` treasure) |
-| Entering the goal | `+100` (replaces the normal move penalty) |
-| Invalid command or requesting a hint | No change |
+| Move to an ordinary open cell | -1 |
+| Hit a wall or board boundary | -5 |
+| Collect treasure | +19 net: -1 movement and +20 treasure |
+| Enter the goal | +100 instead of the ordinary movement penalty |
+| Request a hint or enter an invalid command | 0 |
 
-When a treasure is collected, its `T` becomes `.`, preventing a second reward for the same treasure. The game ends when the player reaches the goal or quits.
+## Maps and generated mazes
 
-## Milestone 2 features
+Both players can list maps, check map files, and generate previews. Map checks and
+generation run through a background FIFO queue so other players can continue
+interacting with the server.
 
-### Object-oriented design
-
-The code separates responsibilities into four stateful classes and supporting modules:
-
-- **`Player`** (`gridworld/player.py`): position, movement, score, player serialization, and recursive route search.
-- **`HintSession`** (`gridworld/hint_session.py`): stores a hint route in `self.route`, returns the next direction, and resets the stored route after loading a game.
-- **`World`** (`gridworld/world.py`): grid, walls, goal, treasures, map loading, world serialization, and reachability checks.
-- **`Game`** (`gridworld/game.py`): creates and coordinates the player and world, processes turns, and detects completion.
-- **`storage.py`**: reads/writes combined JSON game saves.
-- **`cli.py`**: command-line options, World Menu, gameplay input, and display.
-
-`main.py` is the entry point; it calls `main()` from `gridworld/cli.py`.
-
-### Saving and loading (JSON)
-
-Press **V** to save or **L** to load. A save file contains two top-level sections:
-
-| JSON section | Data saved |
+| Command | Action |
 |---|---|
-| `player` | `position` and `score` |
-| `world` | Current `grid` and `start_position` |
+| `maps` | List JSON maps in the server's `data/maps/` folder |
+| `check default.json` | Check a map and display its preview |
+| `generate` | Preview a 9 by 9 maze with three treasures |
+| `generate 9 11 42 2` | Preview a 9 by 11 maze using seed 42 and two treasures |
+| `select default.json` | Select a file map as host |
+| `select-generated JOB_ID` | Select a generated preview as host |
 
-The saved grid reflects collected treasures, so a treasure already collected does not reappear after loading. Saving uses `json.dump`; loading uses `json.load` and the class-specific `get_data()` / `load_data()` methods.
+Generation syntax is `generate [ROWS COLUMNS [SEED [TREASURES]]]`. Dimensions must
+be odd numbers from 5 to 31. The treasure count must fit the available cells.
+Using the same dimensions, seed, and treasure count reproduces the same maze.
 
-To avoid damaging the running game, the loader restores data into a **temporary game**, validates the saved player position, and only then replaces the active world and player. The interface also handles missing files, corrupted JSON, invalid saved positions, and unavailable save destinations by displaying an error and continuing gameplay for the tested cases.
+Wait for the completed generation result before selecting its job ID. For
+example, if `generate 9 9 42` finishes as job 3, enter `select-generated 3`.
+The host can select a preview generated by another player. The server retains
+the latest 20 generated previews.
 
-### Recursive route hints
+**Map selection is allowed only for the host before the first move.** Both
+players may already be connected. Selection places every player at the new
+starting position with a score of zero and broadcasts the new board. Undoing all
+moves does not reopen selection. Checks and generation remain available during
+gameplay because previews do not change the active board.
 
-Press **H** to ask for a directional hint, such as `Hint: Move DOWN (S)`.
+File selection checks permissions again when its background job finishes. A
+delayed job cannot replace a game that has started or apply a selection for a
+disconnected host. Map filenames refer to files on the server and preserve case.
+These commands do not upload files from the client computer.
 
-`Player.find_route()` uses recursive **depth-first search (DFS)**. It checks positions against world movement rules, records visited squares to avoid loops, and recursively explores neighbours until a route to the goal is found. A valid route is returned as a sequence of row/column positions. DFS is **not guaranteed to find the shortest route**.
-
-The `HintSession` class remembers a calculated route so successive hints advance along it. If the player leaves that route, `HintSession.get_next_hint(player, world)` calls the recursive player method to calculate a new route. A successful load calls `HintSession.reset()` to clear the previous route. Requesting a hint neither moves the player nor changes the score.
-
-After a reset, the recursive search can choose a **different but still valid** route because it checks neighbours in a fixed order; for example, the first hint after loading may differ from the hint displayed before saving.
-
-### Recursive map validation
-
-`World.check_reachability()` recursively examines accessible squares to verify that the goal and remaining treasures can be reached from the starting position. The World Menu runs this check before starting play. Map file loading also validates the supplied world data.
-
-## Project layout
-
-```text
-project-csci1030u/
-├── data/
-│   ├── maps/
-│   │   ├── default.json
-│   │   └── README.md
-│   └── saves/
-│       └── .gitkeep
-├── docs/
-│   └── MILESTONE_2_PLAN.md
-├── gridworld/
-│   ├── cli.py
-│   ├── game.py
-│   ├── hint_session.py
-│   ├── player.py
-│   ├── storage.py
-│   └── world.py
-├── .gitignore
-├── AI-USAGE.md
-├── CONTRIBUTIONS.md
-├── main.py
-├── MILESTONES.md
-└── README.md
-```
-
-Runtime save files and Python `__pycache__` output are generated locally and are not part of the source-code layout above.
-
-## Tests performed for Milestone 2
-
-The team manually tested the following scenarios on the example board:
-
-| Area | Verified scenario |
-|---|---|
-| World interface | Board preview, recursive map check, and starting the game |
-| Movement/scoring | Valid movement, treasure collected for `+19` net, and ongoing score updates |
-| Recursive hints | Route begins at player, ends at goal, contains valid adjacent steps, and does not change the score |
-| `HintSession` integration | Hint before movement (`DOWN`), next hint after moving (`DOWN`), and a valid fresh hint after loading (`UP` in the observed run) |
-| Saving | Saved `[2, 0]`, score `18`, and the treasure-free version of that square |
-| Loading | Restored position, score, and collected-treasure state |
-| Save/load across restart | Saved at `[2, 0]` with score `18`, exited, launched the program again, and restored the same state with `L` |
-| File errors | Missing save file, malformed JSON, invalid position `[99, 99]`, and nonexistent save directory |
-| Integration | World Menu, player controls, hints, saving, and loading working together after merging changes |
-
-Development checks also completed without errors:
+### Generate a map file separately
 
 ```powershell
-py -m compileall -q gridworld main.py
-git diff --check
+python -m gridworld.maze --rows 9 --columns 9 --seed 42 --output data/maps/generated.json
 ```
 
-These are **observed test cases**, not a claim of exhaustive automated test coverage.
-
-### Quick demonstration sequence
-
-Launch with both options:
+Use the file when starting a server:
 
 ```powershell
-py main.py --map-file data/maps/default.json --save-file data/saves/save.json
+python -m gridworld.networking.server --map-file data/maps/generated.json
 ```
 
-In the **World Menu**, choose `2` (preview), `3` (check), then `4` (start). During gameplay, enter `H`, `S`, `H`, `S`, `V`, and `Q`. Relaunch with the same command, choose `4`, then press `L`: the player should resume at `[2, 0]` with score `18`, and the treasure at that position should remain collected. This save/restart/load sequence was successfully demonstrated during Milestone 2 testing.
+The server also accepts `--host` and `--port`. The client accepts `--host`,
+`--port`, and `--name`. Run either module with `--help` to see its options.
 
-## Milestone history and future work
+## Play the original single-player game
 
-**Milestone 1:** Built the original playable prototype using planning, conditionals, loops, lists, functions, keyboard input, movement validation, and score calculations. The world/treasure functionality was extended during Milestone 2.
+```powershell
+python main.py
+```
 
-**Milestone 2:** Developed the class-based single-machine application with file I/O, recursion, command-line arguments, and TUI features described above. Added the stateful `HintSession` class to manage the output of the player's recursive route-finding algorithm.
+The World Menu provides board selection, preview, map validation, and starting
+the game. During play, use `W/A/S/D` to move, `H` for a goal hint, `V` to save,
+`L` to load, and `Q` to quit.
 
-**Milestone 3 (planned):** Explore reinforcement-learning-style decisions, additional data structures and algorithm strategies, sockets/networking, and concurrency. A possible interaction model is `State → Action → Next State → Reward`; no learning agent or multiplayer networking is claimed as implemented in Milestone 2.
+To choose a map and save-file location:
+
+```powershell
+python main.py --map-file data/maps/default.json --save-file data/saves/save.json
+```
+
+The save contains the player's position and score plus the world grid and start.
+Collected treasure remains collected after loading. The save directory must
+already exist. Saving and loading are single-player features.
+
+## Code structure and course topics
+
+| File | Responsibility |
+|---|---|
+| `main.py` and `gridworld/cli.py` | Single-player entry point, World Menu, and controls |
+| `gridworld/game.py` | Coordinates the local player and world |
+| `gridworld/player.py` | Movement, scoring, and the original recursive route search |
+| `gridworld/world.py` | Board data, map loading, treasure collection, and validation |
+| `gridworld/storage.py` and `gridworld/hint_session.py` | Local save/load and cached local hints |
+| `gridworld/networking/client.py` | Multiplayer command parsing and input loop |
+| `gridworld/networking/network.py` | TCP/JSON messages and background receiving |
+| `gridworld/networking/display.py` | Multiplayer board display and map previews |
+| `gridworld/networking/server.py` | Shared match, concurrent clients, undo, map selection, and result delivery |
+| `gridworld/networking/map_jobs.py` | Background FIFO map-job worker |
+| `gridworld/networking/world_commands.py` | World request parsing and reusable handlers |
+| `gridworld/maze.py` | Backtracking maze generation |
+| `gridworld/route_hints.py` | Multiplayer goal and treasure hints |
+
+The client sends one JSON object per line over TCP. The server owns the shared
+game state. A lock protects changes to the lobby and board. Each connection has
+an outgoing queue and writer thread. A separate map worker processes queued jobs
+and a result thread delivers completed work to the requesting player.
+
+| Milestone 3 topic | Implementation |
+|---|---|
+| Data structure | Undo history stack, maze exploration stack, and FIFO map-job queue |
+| Algorithm strategy | Backtracking generates mazes and finds routes for hints |
+| Sockets | TCP clients exchange JSON requests and responses with the server |
+| Concurrency | Client receiver threads, server connection handlers, outgoing writers, map worker, and result dispatcher |
+
+For N board cells, maze generation and a multiplayer hint request each take O(N)
+time and O(N) extra space under average-case set operations. The older recursive
+map validator uses a visited list and can take O(N squared) time. Large custom
+maps can exceed Python's recursion limit. The supported generated maze sizes
+have passed loading and reachability checks.
+
+## Manual verification
+
+1. Start the server and connect two clients.
+2. Run `maps` and `check default.json`.
+3. Run `generate 9 9 42` and wait for the completed preview.
+4. As host, run `select-generated JOB_ID` using that preview's job ID.
+5. Confirm both clients display the selected board.
+6. Move one player and confirm both clients receive the update.
+7. Request a hint from the other player.
+8. Undo the latest move using the player who made it.
+
+To finish, enter `Q` in each client and stop the server with Ctrl+C.
 
 ## Project documents
 
-- [MILESTONES.md](MILESTONES.md) — Project milestones and requirements.
-- [CONTRIBUTIONS.md](CONTRIBUTIONS.md) — Individual feature ownership and supporting Git commits.
-- [AI-USAGE.md](AI-USAGE.md) — Course AI policy and team disclosure.
-- [docs/MILESTONE_2_PLAN.md](docs/MILESTONE_2_PLAN.md) — Team's original Milestone 2 work plan (supporting document, not a separate Lab 08 deliverable).
-- [data/maps/README.md](data/maps/README.md) — Map data documentation.
+- [CONTRIBUTIONS.md](CONTRIBUTIONS.md) - Individual contributions and commit evidence.
+- [AI-USAGE.md](AI-USAGE.md) - Coding assistance disclosure.
+- [MILESTONES.md](MILESTONES.md) - Milestone requirements.
+- [docs/DESIGN.md](docs/DESIGN.md) - Project structure and Big-O analysis.

@@ -94,5 +94,5 @@ These are the cases tested; they are not a claim of exhaustive test coverage.
 
 | Student | Data structure | Algorithm strategy | Sockets | Concurrency |
 |---|---|---|---|---|
-| Saad Moazzam | | | | |
-| Irfan Nasery | | | [dc826ab](https://github.com/saadmzmm/project-csci1030u/commit/dc826ab70904f307dc4c17a2bee8cbc7f3d8601b) | [dc826ab](https://github.com/saadmzmm/project-csci1030u/commit/dc826ab70904f307dc4c17a2bee8cbc7f3d8601b) |
+| Saad Moazzam | [35f3799](https://github.com/saadmzmm/project-csci1030u/commit/35f379978b4247b61f61e6226bce30b8640b7c15) | [db40e8c](https://github.com/saadmzmm/project-csci1030u/commit/db40e8cb838d94efca82bd296ad2bfa02748b075) | [581ff8b](https://github.com/saadmzmm/project-csci1030u/commit/581ff8bcbc5fc96ae5c888a341de77d5614d7f8b) | [d760872](https://github.com/saadmzmm/project-csci1030u/commit/d7608729a3ebc25e2830f36976f6dd19e4cd867d) |
+| Irfan Nasery | [24066d6](https://github.com/saadmzmm/project-csci1030u/commit/24066d6f8cb11673fea008c91de7c09fbc30afc8) [69b192f](https://github.com/saadmzmm/project-csci1030u/commit/69b192f7be95991d83c905aa41c667bf1183b6fb) | [69b192f](https://github.com/saadmzmm/project-csci1030u/commit/69b192f7be95991d83c905aa41c667bf1183b6fb) | [dc826ab](https://github.com/saadmzmm/project-csci1030u/commit/dc826ab70904f307dc4c17a2bee8cbc7f3d8601b) | [dc826ab](https://github.com/saadmzmm/project-csci1030u/commit/dc826ab70904f307dc4c17a2bee8cbc7f3d8601b) [24066d6](https://github.com/saadmzmm/project-csci1030u/commit/24066d6f8cb11673fea008c91de7c09fbc30afc8) |

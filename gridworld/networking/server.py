@@ -6,9 +6,11 @@ import json
 import socket
 import socketserver
 import threading
-from queue import SimpleQueue
+from queue import Empty, SimpleQueue
 
+from gridworld.networking.map_jobs import MAPS_FOLDER, MapJobWorker
 from gridworld.networking.network import MAX_MESSAGE_BYTES
+from gridworld.networking.world_commands import WorldCommands
 from gridworld.player import Player
 from gridworld.route_hints import route_hint
 from gridworld.world import World
@@ -101,7 +103,7 @@ class LobbyServer(socketserver.ThreadingTCPServer):
     daemon_threads = True
     allow_reuse_address = True
 
-    def __init__(self, address, world):
+    def __init__(self, address, world, maps_folder=MAPS_FOLDER):
         self.world = world
         # A connection is its player's identity. IDs keep increasing across departures.
         self.players = {}
@@ -109,8 +111,111 @@ class LobbyServer(socketserver.ThreadingTCPServer):
         self.winner_id = None
         self.initial_grid = None
         self.history = []
-        self.lobby_lock = threading.Lock()
+        # Selection can check the lobby again inside a request handler
+        self.lobby_lock = threading.RLock()
+        self.map_worker = MapJobWorker(maps_folder)
+        self.world_commands = WorldCommands(self.map_worker, self.select_world)
+        self.map_results_stopped = threading.Event()
+        self.map_result_thread = None
         super().__init__(address, ClientHandler)
+
+        self.map_worker.start()
+        self.map_result_thread = threading.Thread(
+            target=self.deliver_map_results,
+            name="Gridworld map results",
+            daemon=True,
+        )
+        self.map_result_thread.start()
+
+    def server_close(self):
+        # Finish accepted jobs before stopping result delivery
+        super().server_close()
+        self.map_worker.stop()
+        self.map_results_stopped.set()
+
+        if self.map_result_thread is not None:
+            self.map_result_thread.join()
+
+    def find_peer(self, client_id):
+        # Call this while holding the lobby lock
+        for peer, record in self.players.items():
+
+            if record["id"] == client_id:
+                return peer
+
+        return None
+
+    def deliver_map_results(self):
+        # Wait for completed work without holding the lobby lock
+        while True:
+            try:
+                client_id, result = self.world_commands.get_result(timeout=0.1)
+            except Empty:
+
+                if self.map_results_stopped.is_set():
+                    return
+
+                continue
+
+            with self.lobby_lock:
+                peer = self.find_peer(client_id)
+
+                if peer is None:
+                    continue
+
+                try:
+                    frame = encode_message(result)
+                except ValueError as error:
+                    peer.send_error(str(error))
+                    continue
+
+                peer.send_frame(frame)
+
+    def require_map_selection(self, client_id):
+        # Only the current host can choose a board before the first move
+        if not self.players:
+            raise ValueError("The player is no longer connected.")
+
+        host = next(iter(self.players.values()))
+
+        if client_id != host["id"]:
+            raise ValueError("Only the host may select a map.")
+
+        if self.initial_grid is not None:
+            raise ValueError("Select a map before the first move.")
+
+    def select_world(self, client_id, world_data):
+        # Recheck permissions when a queued selection is ready to apply
+        with self.lobby_lock:
+            self.require_map_selection(client_id)
+
+            selected_world = World()
+            selected_world.setup(world_data["grid"], world_data["start_position"])
+            roster = []
+
+            for record in self.players.values():
+                selected_player = record.copy()
+                selected_player["position"] = selected_world.start_position.copy()
+                selected_player["score"] = 0
+                roster.append(selected_player)
+
+            # Check the complete update before changing the shared game
+            state = self.state(roster)
+            state["world"] = selected_world.get_data()
+            state["message"] = "Map selected. " + state["message"]
+            frame = encode_message(state)
+
+            if len(frame) > MAX_MESSAGE_BYTES - 256:
+                raise ValueError("This map is too large for the current lobby.")
+
+            self.world = selected_world
+            self.history.clear()
+            self.initial_grid = None
+            self.winner_id = None
+
+            for peer, selected_player in zip(self.players, roster):
+                self.players[peer].update(selected_player)
+                peer.send_frame(frame)
 
     def state(self, roster):
         # The earliest player still connected is the host. The CLI has no start command.
@@ -256,6 +361,14 @@ class LobbyServer(socketserver.ThreadingTCPServer):
                 raise ValueError("Use [row, column] for a selected treasure.")
             hint = route_hint(self.world, self.players[peer]["position"], request.get("treasure"))
             peer.send_frame(encode_message(hint))
+        elif command in ("list_maps", "check_map", "generate_map", "select_map"):
+            client_id = self.players[peer]["id"]
+
+            if command == "select_map":
+                self.require_map_selection(client_id)
+
+            reply = self.world_commands.handle(client_id, request)
+            peer.send_frame(encode_message(reply))
         else:
             raise ValueError("Unknown command.")
 
