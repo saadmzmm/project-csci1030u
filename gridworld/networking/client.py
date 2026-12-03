@@ -4,6 +4,7 @@ import argparse
 
 from gridworld.networking.display import display_message
 from gridworld.networking.network import GameClient
+from gridworld.networking.world_commands import build_world_request
 
 
 def read_arguments(argv=None):
@@ -29,18 +30,18 @@ def read_arguments(argv=None):
 
 
 def build_request(command):
-    # Convert a player command into a server request
+    # Keep the original spelling for map names and use lowercase for controls.
     command = command.strip()
-    command = command.lower()
+    action = command.lower()
 
-    if command in ("w", "a", "s", "d"):
-        return {"type": "move", "direction": command}
+    if action in ("w", "a", "s", "d"):
+        return {"type": "move", "direction": action}
 
-    if command in ("h", "hint"):
+    if action in ("h", "hint"):
         return {"type": "hint"}
 
-    words = command.split()
-    if words[:1] in (["h"], ["hint"]):
+    words = action.split()
+    if words and words[0] in ("h", "hint"):
         if len(words) != 3:
             raise ValueError("Use hint ROW COL with zero-based coordinates.")
         try:
@@ -49,20 +50,23 @@ def build_request(command):
             raise ValueError("Row and column must be integers.") from None
         return {"type": "hint", "treasure": [row, column]}
 
-    if command in ("u", "undo"):
+    if action in ("u", "undo"):
         return {"type": "undo"}
 
-    if command == "state":
+    if action == "state":
         return {"type": "get_state"}
 
-    if command in ("q", "quit"):
+    if action in ("q", "quit"):
         return {"type": "quit"}
 
-    raise ValueError("Use W/A/S/D, H, U/undo, state, help, or Q.")
+    return build_world_request(command)
 
 
 def show_help():
-    print("W/A/S/D: move | H: goal hint | hint ROW COL: treasure hint (zero-based) | U/undo: undo latest move | state: refresh | help: controls | Q: quit")
+    print("W/A/S/D: move | H: goal hint | hint ROW COL: treasure hint (zero-based)")
+    print("U/undo: undo latest move | state: refresh | help: controls | Q: quit")
+    print("maps | check MAP_NAME | select MAP_NAME | select-generated JOB_ID")
+    print("generate [ROWS COLUMNS [SEED [TREASURES]]]")
 
 
 def read_command():
@@ -73,7 +77,6 @@ def read_command():
         return "q"
 
     command = command.strip()
-    command = command.lower()
     return command
 
 
@@ -88,7 +91,7 @@ def command_loop(client):
         if client.receiving_stopped.is_set():
             return
 
-        if command == "help":
+        if command.lower() == "help":
             show_help()
             continue
 
