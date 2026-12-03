@@ -162,7 +162,7 @@ def world_menu(world):
             print("Choose 1 to 4 or Q.")
 
 
-def main():
+def main(argv=None):
     # Command-line arguments
     parser = argparse.ArgumentParser(
         description="Play Gridworld Arena"
@@ -179,7 +179,7 @@ def main():
         help="Path to a JSON save file"
     )
 
-    arguments = parser.parse_args()
+    arguments = parser.parse_args(argv)
 
     # Initialize the world
     world = World()
