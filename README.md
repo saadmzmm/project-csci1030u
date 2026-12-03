@@ -290,3 +290,4 @@ To finish, enter `Q` in each client and stop the server with Ctrl+C.
 - [AI-USAGE.md](AI-USAGE.md) - Coding assistance disclosure.
 - [MILESTONES.md](MILESTONES.md) - Milestone requirements.
 - [docs/DESIGN.md](docs/DESIGN.md) - Project structure and Big-O analysis.
+- [docs/TIME_COMPLEXITY.md](docs/TIME_COMPLEXITY.md) -Time complexity.
