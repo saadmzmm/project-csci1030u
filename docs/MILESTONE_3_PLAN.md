@@ -9,8 +9,8 @@
 - [ ] Test and document features
 
 ### Saud
-- [ ] Build multiplayer server
-- [ ] Add concurrent client handling
+- [x] Build multiplayer server
+- [x] Add concurrent client handling
 - [ ] Implement multiplayer gameplay
 - [ ] Implement undo stack
 - [ ] Extend backtracking hints
