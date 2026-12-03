@@ -107,6 +107,7 @@ class LobbyServer(socketserver.ThreadingTCPServer):
         self.next_id = 1
         self.winner_id = None
         self.initial_grid = None
+        self.history = []
         self.lobby_lock = threading.Lock()
         super().__init__(address, ClientHandler)
 
@@ -150,6 +151,8 @@ class LobbyServer(socketserver.ThreadingTCPServer):
 
         if max(len(welcome), len(announcement)) > MAX_MESSAGE_BYTES - 256:
             raise ValueError("The lobby is full for this map.")
+        # Snapshots are valid for exactly one roster.
+        self.history.clear()
         self.players[peer] = record
         self.next_id += 1
         # The newly joined client must receive its own join reply first.
@@ -160,6 +163,7 @@ class LobbyServer(socketserver.ThreadingTCPServer):
         departing = self.players.pop(peer, None)
         if departing is None:
             return
+        self.history.clear()
         if not self.players:
             # Restore treasures for the next group after the last player leaves.
             if self.initial_grid is not None:
@@ -192,6 +196,14 @@ class LobbyServer(socketserver.ThreadingTCPServer):
 
         # Player.move applies the original wall, treasure and goal scoring rules.
         # dispatch holds the lobby lock through the move and the broadcast.
+        # A wall collision also changes state because it costs five points.
+        # Store independent copies before applying any valid direction.
+        positions_scores = {
+            member["id"]: (member["position"].copy(), member["score"])
+            for member in self.players.values()
+        }
+        grid = [row.copy() for row in self.world.grid]
+        self.history.append((record["id"], positions_scores, grid))
         reward = player.move(direction, self.world)
         record.update(player.get_data())
         if self.world.is_goal(player.position):
@@ -199,6 +211,26 @@ class LobbyServer(socketserver.ThreadingTCPServer):
 
         state = self.state(list(self.players.values()))
         state["message"] = f"P{record['id']} moved ({reward:+d}). " + state["message"]
+        frame = encode_message(state)
+        for client in self.players:
+            client.send_frame(frame)
+
+    def undo(self, peer):
+        self.require_active_match()
+        if not self.history:
+            raise ValueError("No move to undo.")
+        owner, positions_scores, grid = self.history[-1]
+        if self.players[peer]["id"] != owner:
+            raise ValueError("Only the player who made the latest move can undo it.")
+
+        # Pop only after checking ownership. Earlier moves stay in stack order.
+        self.history.pop()
+        self.world.grid = grid
+        for member in self.players.values():
+            member["position"], member["score"] = positions_scores[member["id"]]
+
+        state = self.state(list(self.players.values()))
+        state["message"] = f"P{owner} undid the latest move. " + state["message"]
         frame = encode_message(state)
         for client in self.players:
             client.send_frame(frame)
@@ -215,6 +247,8 @@ class LobbyServer(socketserver.ThreadingTCPServer):
             peer.send_frame(encode_message(self.state(list(self.players.values()))))
         elif command == "move":
             self.move(peer, request.get("direction"))
+        elif command == "undo":
+            self.undo(peer)
         elif command == "hint":
             raise ValueError("Hints are not enabled at this server checkpoint.")
         else:
