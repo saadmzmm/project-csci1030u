@@ -1,15 +1,15 @@
 ## Milestone 3 progress
 
 ### Irfan
-- [x] Build command-line client (TCP/JSON, board display, and error handling tested against local test servers; production server integration pending)
-- [x] Add background receiving server updates arrive while entering commands receiver shutdown and disconnect handling tested locally
-- [x] Implement map-job queue and worker (FIFO map checks with requester IDs and graceful shutdown tested locally; server integration pending)
-- [x] Implement backtracking maze generation (seeded connected mazes with O(N) generation and independent graph tests)
-- [x] Implement world network commands (client commands and reusable server handlers tested over TCP; production server integration pending)
+- [x] Integrated the TCP/JSON command-line client with the multiplayer server. Tested with two connected clients and confirmed that both displayed the updated board and scores after a move.
+- [x] Added a background receiver so players can see server updates while waiting at the command prompt. Tested receiver shutdown and disconnect handling.
+- [x] Integrated the FIFO map-job queue and background worker with the multiplayer server. Tested map checks and maze generation and confirmed that the requesting player received the completed preview.
+- [x] Implemented seeded backtracking maze generation. Verified that generated mazes were connected. Generation takes O(N) time and space for N board cells.
+- [x] Integrated and tested the world commands. Listed available maps, checked a map file, generated a maze, and confirmed that both clients displayed the board selected by the host.
 
 ### Saad
-- [x] Build multiplayer server
-- [x] Add concurrent client handling
-- [x] Implement multiplayer gameplay
-- [x] Implement undo stack
-- [x] Extend backtracking hints
+- [x] Built the multiplayer TCP server to accept connections, assign player IDs, and manage the lobby.
+- [x] Added concurrent client handling with a thread per connection, a lock for shared game state, and an outgoing queue per client.
+- [x] Implemented shared movement, scoring, treasure collection, and match completion. Tested that simultaneous moves awarded a treasure only once.
+- [x] Implemented an undo stack that restores positions, scores, and treasure. Verified that only the player who made the latest move could undo it.
+- [x] Extended backtracking hints to route a player through a selected treasure before reaching the goal. Verified that hints used the current board after a pickup or undo.
